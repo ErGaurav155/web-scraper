@@ -67,7 +67,7 @@ export default function HomePage() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://vercel.com"
-            className="flex-grow p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-black focus:outline-none"
+            className="grow p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-black focus:outline-none"
           />
           <button
             onClick={handleScreenshot}

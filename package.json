@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "node scripts/postinstall.mjs"
+    "postinstall": "node scripts/postinstall.mjs",
+    "fix-chromium": "npm install @sparticuz/chromium && node scripts/postinstall.mjs"
   },
   "dependencies": {
     "@sparticuz/chromium-min": "^141.0.0",
