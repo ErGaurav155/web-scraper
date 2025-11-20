@@ -39,8 +39,8 @@ async function getChromiumPath(): Promise<string> {
 }
 
 /**
- * API endpoint to capture a screenshot of a given URL.
- * Usage: /api/screenshot?url=https://example.com
+ * API endpoint to scrape website content of a given URL.
+ * Usage: /api/scrape?url=https://example.com
  */
 export async function GET(request: NextRequest) {
   // Extract URL parameter from query string
@@ -94,25 +94,72 @@ export async function GET(request: NextRequest) {
       puppeteer = await import("puppeteer");
     }
 
-    // Launch browser and capture screenshot
+    // Launch browser and scrape website content
     browser = await puppeteer.launch(launchOptions);
     const page = await browser.newPage();
     await page.goto(parsedUrl.toString(), { waitUntil: "networkidle2" });
-    const screenshot = await page.screenshot({ type: "png" });
 
-    // Return screenshot as PNG image
-    return new NextResponse(screenshot as unknown as BodyInit, {
-      headers: {
-        "Content-Type": "image/png",
-        "Content-Disposition": 'inline; filename="screenshot.png"',
-      },
+    // Scrape website data instead of taking screenshot
+    const scrapedData = await page.evaluate(() => {
+      const getMetaContent = (name: string) => {
+        const meta =
+          document.querySelector(`meta[name="${name}"]`) ||
+          document.querySelector(`meta[property="og:${name}"]`);
+        return meta ? meta.getAttribute("content") || "" : "";
+      };
+
+      const extractHeadings = () => {
+        const headings: { [key: string]: string[] } = {};
+        ["h1", "h2", "h3"].forEach((tag) => {
+          headings[tag] = Array.from(document.querySelectorAll(tag))
+            .map((el) => el.textContent?.trim() || "")
+            .filter((text) => text.length > 0);
+        });
+        return headings;
+      };
+
+      const extractLinks = () => {
+        return Array.from(document.querySelectorAll("a"))
+          .map((a) => ({
+            href: a.href,
+            text: a.textContent?.trim() || "",
+          }))
+          .filter((link) => link.href && link.text)
+          .slice(0, 10); // Limit to first 10 links
+      };
+
+      const extractImages = () => {
+        return Array.from(document.querySelectorAll("img"))
+          .map((img) => ({
+            src: img.src,
+            alt: img.alt || "",
+          }))
+          .slice(0, 5); // Limit to first 5 images
+      };
+
+      return {
+        url: window.location.href,
+        title: document.title || "",
+        description: getMetaContent("description"),
+        keywords: getMetaContent("keywords"),
+        headings: extractHeadings(),
+        links: extractLinks(),
+        images: extractImages(),
+        content: document.body.innerText?.substring(0, 2000) || "", // First 2000 chars
+      };
+    });
+
+    // Return scraped data as JSON
+    return NextResponse.json({
+      success: true,
+      data: scrapedData,
+      scrapedAt: new Date().toISOString(),
     });
   } catch (error) {
-    console.error("Screenshot error:", error);
-    return new NextResponse(
-      "An error occurred while generating the screenshot.",
-      { status: 500 }
-    );
+    console.error("Scraping error:", error);
+    return new NextResponse("An error occurred while scraping the website.", {
+      status: 500,
+    });
   } finally {
     // Always clean up browser resources
     if (browser) {
